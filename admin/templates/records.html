@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}打卡记录{% endblock %}
+{% block content %}
+<h1 class="page-title">打卡记录 ({{ total }} 条)</h1>
+
+<div class="stats-row">
+  <div class="stat-card green">
+    <div class="num">{{ check_in_count }}</div>
+    <div class="label">签到次数</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="num">{{ check_out_count }}</div>
+    <div class="label">签退次数</div>
+  </div>
+</div>
+
+<!-- Filter -->
+<div class="card">
+  <form method="GET" class="form-inline">
+    <div class="form-group">
+      <label>开始日期</label>
+      <input type="date" name="date_from" value="{{ date_from[:10] if date_from else '' }}">
+    </div>
+    <div class="form-group">
+      <label>结束日期</label>
+      <input type="date" name="date_to" value="{{ date_to[:10] if date_to else '' }}">
+    </div>
+    <div class="form-group">
+      <label>用户</label>
+      <select name="user_id">
+        <option value="">全部</option>
+        {% for u in user_list %}
+        <option value="{{ u.user_id }}" {% if user_id == u.user_id %}selected{% endif %}>{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>部门</label>
+      <select name="department">
+        <option value="">全部</option>
+        {% for d in departments %}
+        <option value="{{ d.department }}" {% if department == d.department %}selected{% endif %}>{{ d.department }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>类型</label>
+      <select name="punch_type">
+        <option value="">全部</option>
+        <option value="check_in" {% if punch_type == 'check_in' %}selected{% endif %}>签到</option>
+        <option value="check_out" {% if punch_type == 'check_out' %}selected{% endif %}>签退</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>&nbsp;</label>
+      <button type="submit" class="btn btn-primary">查询</button>
+      <a href="{{ url_for('records.records') }}" class="btn btn-outline">重置</a>
+    </div>
+  </form>
+</div>
+
+<!-- Export -->
+<div style="margin-bottom:16px;">
+  <a href="{{ url_for('records.export_records', date_from=date_from, date_to=date_to, department=department) }}"
+     class="btn btn-success" target="_blank">
+    &#x1f4e5; 导出 Excel
+  </a>
+</div>
+
+<!-- Table -->
+<div class="card">
+  {% if records %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>用户ID</th>
+        <th>姓名</th>
+        <th>部门</th>
+        <th>类型</th>
+        <th>打卡时间</th>
+        <th>设备</th>
+        <th>相似度</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in records %}
+      <tr>
+        <td>{{ loop.index + (page-1) * per_page }}</td>
+        <td><code>{{ r.user_id }}</code></td>
+        <td><strong>{{ r.name }}</strong></td>
+        <td>{{ r.department or '-' }}</td>
+        <td>
+          {% if r.punch_type == 'check_in' %}
+          <span class="badge badge-green">签到</span>
+          {% else %}
+          <span class="badge badge-orange">签退</span>
+          {% endif %}
+        </td>
+        <td>{{ r.punch_time }}</td>
+        <td><span class="badge badge-blue">{{ r.device_id }}</span></td>
+        <td>{{ (r.face_similarity * 100)|round(1) }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+  <div class="pagination">
+    {% if page > 1 %}
+    <a href="{{ url_for('records.records', page=page-1, date_from=date_from, date_to=date_to, user_id=user_id, department=department, punch_type=punch_type) }}">&laquo; 上一页</a>
+    {% endif %}
+    {% for p in range(1, total_pages + 1) %}
+      {% if p == page %}
+      <span class="current">{{ p }}</span>
+      {% elif p <= 3 or p > total_pages - 3 or (p >= page - 1 and p <= page + 1) %}
+      <a href="{{ url_for('records.records', page=p, date_from=date_from, date_to=date_to, user_id=user_id, department=department, punch_type=punch_type) }}">{{ p }}</a>
+      {% elif p == 4 and page > 5 %}
+      <span>...</span>
+      {% elif p == total_pages - 3 and page < total_pages - 4 %}
+      <span>...</span>
+      {% endif %}
+    {% endfor %}
+    {% if page < total_pages %}
+    <a href="{{ url_for('records.records', page=page+1, date_from=date_from, date_to=date_to, user_id=user_id, department=department, punch_type=punch_type) }}">下一页 &raquo;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty"><div class="icon">&#x1f4cb;</div><p>暂无打卡记录</p></div>
+  {% endif %}
+</div>
+{% endblock %}

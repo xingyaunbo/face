@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}仪表盘{% endblock %}
+{% block content %}
+<h1 class="page-title">仪表盘 - {{ today }}</h1>
+
+<div class="stats-row">
+  <div class="stat-card blue">
+    <div class="num">{{ stats.check_in }}</div>
+    <div class="label">今日签到人数</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="num">{{ stats.check_out }}</div>
+    <div class="label">今日签退人数</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="num">{{ stats.total_users }}</div>
+    <div class="label">注册用户总数</div>
+  </div>
+  <div class="stat-card green">
+    <div class="num">{{ latest|length }}</div>
+    <div class="label">今日打卡总次数</div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:20px;">
+
+  <!-- 最近7天趋势 -->
+  <div class="card">
+    <h3 style="margin-bottom:16px;">&#x1f4c8; 近7天打卡趋势</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>日期</th>
+          <th>签到人数</th>
+          <th>签退人数</th>
+          <th>合计</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in trend %}
+        <tr>
+          <td>
+            {{ d.date }}
+            {% if d.date == today %}<span class="badge badge-blue">今天</span>{% endif %}
+          </td>
+          <td>{{ d.check_in }}</td>
+          <td>{{ d.check_out }}</td>
+          <td><strong>{{ d.check_in + d.check_out }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 部门分布 -->
+  <div class="card">
+    <h3 style="margin-bottom:16px;">&#x1f3e2; 部门人员分布</h3>
+    {% if dept_stats %}
+    <table>
+      <thead>
+        <tr><th>部门</th><th>人数</th></tr>
+      </thead>
+      <tbody>
+        {% for d in dept_stats %}
+        <tr>
+          <td>{{ d.department or '未分配' }}</td>
+          <td><span class="badge badge-blue">{{ d['COUNT(*)'] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><div class="icon">&#x1f3e2;</div><p>暂无部门数据</p></div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- 最新打卡记录 -->
+<div class="card">
+  <h3 style="margin-bottom:16px;">&#x1f552; 今日最新打卡记录</h3>
+  {% if latest %}
+  <table>
+    <thead>
+      <tr><th>姓名</th><th>部门</th><th>类型</th><th>时间</th><th>相似度</th></tr>
+    </thead>
+    <tbody>
+      {% for r in latest %}
+      <tr>
+        <td><strong>{{ r.name }}</strong></td>
+        <td>{{ r.department or '-' }}</td>
+        <td>
+          {% if r.punch_type == 'check_in' %}
+          <span class="badge badge-green">签到</span>
+          {% else %}
+          <span class="badge badge-orange">签退</span>
+          {% endif %}
+        </td>
+        <td>{{ r.punch_time }}</td>
+        <td>{{ (r.face_similarity * 100)|round(1) }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><div class="icon">&#x1f4cb;</div><p>今天还没有打卡记录</p></div>
+  {% endif %}
+</div>
+{% endblock %}

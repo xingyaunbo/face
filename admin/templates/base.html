@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ company }}{% endblock %} - 管理后台</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+         background: #f5f5f5; color: #333; min-height: 100vh; }
+  a { text-decoration:none; color: inherit; }
+
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+    background: #fff; color: #333; z-index: 100;
+    border-right: 1px solid #eee; box-shadow: 2px 0 8px rgba(0,0,0,0.03);
+  }
+  .sidebar .logo {
+    padding: 20px 16px; font-size: 16px; font-weight: 700; color: #1976D2;
+    border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px;
+  }
+  .sidebar nav { padding: 8px 0; }
+  .sidebar nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 20px; color: #666; font-size: 14px;
+    transition: all 0.15s; border-left: 3px solid transparent;
+    margin: 2px 8px; border-radius: 6px;
+  }
+  .sidebar nav a:hover { background: #f0f5ff; color: #1976D2; }
+  .sidebar nav a.active { background: #e3f2fd; color: #1976D2; font-weight: 600; border-left-color: #1976D2; }
+
+  .main { margin-left: 220px; min-height: 100vh; }
+  .topbar {
+    background: #fff; padding: 0 24px; height: 56px;
+    display: flex; align-items: center; justify-content: flex-end;
+    border-bottom: 1px solid #eee; gap: 16px;
+  }
+  .topbar .user-info { color: #666; font-size: 14px; }
+  .btn-logout {
+    background: #fff; color: #D32F2F; border: 1px solid #FFCDD2; padding: 6px 18px;
+    border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  .btn-logout:hover { background: #FFF3F0; }
+  .content { padding: 24px; }
+
+  .card {
+    background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    padding: 24px; margin-bottom: 20px; border: 1px solid #eee;
+  }
+  .page-title { font-size: 20px; font-weight: 700; margin-bottom: 16px; color: #333; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 18px; border: none; border-radius: 6px;
+    font-size: 13px; cursor: pointer; font-weight: 500;
+  }
+  .btn-primary { background: #1976D2; color: #fff; }
+  .btn-primary:hover { background: #1565C0; }
+  .btn-success { background: #43A047; color: #fff; }
+  .btn-success:hover { background: #388E3C; }
+  .btn-danger { background: #D32F2F; color: #fff; }
+  .btn-danger:hover { background: #C62828; }
+  .btn-sm { padding: 4px 14px; font-size: 12px; }
+  .btn-outline { background: #fff; color: #1976D2; border: 1px solid #1976D2; }
+  .btn-outline:hover { background: #e3f2fd; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .stat-card {
+    background: #fff; border-radius: 8px; padding: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04); text-align: center; border: 1px solid #eee;
+  }
+  .stat-card .num { font-size: 32px; font-weight: 700; }
+  .stat-card .label { color: #888; font-size: 13px; margin-top: 4px; }
+  .stat-card.blue .num { color: #1976D2; }
+  .stat-card.green .num { color: #43A047; }
+  .stat-card.orange .num { color: #F57C00; }
+  .stat-card.purple .num { color: #7B1FA2; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table th { background: #fafafa; padding: 12px 14px; text-align: left; font-weight: 600; border-bottom: 2px solid #eee; color: #555; }
+  table td { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; }
+  table tr:hover { background: #fafbff; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: #333; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 14px; border: 1px solid #ddd;
+    border-radius: 6px; font-size: 14px; background: #fafafa;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: #1976D2; background: #fff; }
+
+  .pagination { display: flex; gap: 6px; justify-content: center; margin-top: 16px; }
+  .pagination a, .pagination span {
+    padding: 6px 14px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; color: #333;
+  }
+  .pagination a:hover { background: #1976D2; color: #fff; border-color: #1976D2; }
+  .pagination .current { background: #1976D2; color: #fff; border-color: #1976D2; }
+
+  .alert { padding: 14px 18px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+  .alert-success { background: #E8F5E9; color: #2E7D32; border: 1px solid #C8E6C9; }
+  .alert-error { background: #FFF3F0; color: #C62828; border: 1px solid #FFCDD2; }
+  .alert-info { background: #E3F2FD; color: #1565C0; border: 1px solid #BBDEFB; }
+
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 12px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-blue { background: #E3F2FD; color: #1565C0; }
+  .badge-green { background: #E8F5E9; color: #2E7D32; }
+  .badge-orange { background: #FFF3E0; color: #E65100; }
+  .badge-red { background: #FFF3F0; color: #C62828; }
+
+  .modal-overlay {
+    display: none; position: fixed; top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.3); z-index: 200; justify-content: center; align-items: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; padding: 28px; min-width: 420px;
+    max-width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  }
+  .modal h3 { margin-bottom: 16px; font-size: 18px; color: #333; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  .empty { text-align: center; padding: 48px; color: #bbb; }
+  .empty .icon { font-size: 48px; margin-bottom: 12px; }
+
+  .text-muted { color: #bbb; font-size: 13px; }
+
+  @media (max-width:768px) {
+    .sidebar { width: 60px; }
+    .sidebar .logo span { display: none; }
+    .sidebar nav a span { display: none; }
+    .sidebar nav a { justify-content: center; padding: 14px; }
+    .main { margin-left: 60px; }
+  }
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo"><span>{{ company }}</span></div>
+  <nav>
+    <a href="{{ url_for('dashboard.dashboard') }}" class="{% if request.endpoint == 'dashboard.dashboard' %}active{% endif %}">
+      <span>仪表盘</span>
+    </a>
+    <a href="{{ url_for('users.users') }}" class="{% if request.endpoint == 'users.users' %}active{% endif %}">
+      <span>用户管理</span>
+    </a>
+    <a href="{{ url_for('records.records') }}" class="{% if request.endpoint == 'records.records' %}active{% endif %}">
+      <span>打卡记录</span>
+    </a>
+    <a href="{{ url_for('settings.settings') }}" class="{% if request.endpoint == 'settings.settings' %}active{% endif %}">
+      <span>系统设置</span>
+    </a>
+  </nav>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    {% if admin %}
+    <span class="user-info">{{ admin.username }} ({{ admin.role }})</span>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout">退出登录</a>
+    {% endif %}
+  </div>
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

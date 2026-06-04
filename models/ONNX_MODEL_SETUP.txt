@@ -1,0 +1,34 @@
+ONNX 模型文件存放目录
+==================================================
+
+本目录用于存放 ONNX 格式的 CPU 推理模型文件。
+
+系统架构：
+  - models/RK3576/  → RKNN 模型 (RK3576 NPU 推理)
+  - models/ONNX/    → ONNX 模型 (CPU/GPU 仿真，虚拟机开发用)
+
+推荐的 ONNX 模型来源：
+  1. insightface 官方模型库
+     https://github.com/deepinsight/insightface/tree/master/model_zoo
+
+  2. 从 RKNN Model Zoo 转换
+     瑞芯微提供的 ONNX 原始模型可直接使用
+
+  3. 各模型下载链接：
+     RetinaFace:  https://github.com/deepinsight/insightface/releases  (buffalo_l/det_10g.onnx)
+     ArcFace:     https://github.com/deepinsight/insightface/releases  (buffalo_l/w600k_r50.onnx)
+     PFLD:        来自 RKNN Model Zoo 的原始 ONNX
+
+模型文件清单：
+  1. retinaface_mobilenet0.25.onnx  - 人脸检测 (320x320)
+  2. pfld.onnx                       - 关键点检测 (112x112)
+  3. arcface_mobilefacenet.onnx      - 人脸特征提取 (112x112)
+
+替代方案 —— 使用 insightface Python 包直接推理（无需模型文件）：
+  pip install insightface
+  # 代码中自动下载模型到 ~/.insightface/models/
+
+注意：
+  - ONNX Runtime CPU 推理速度约为 NPU 的 1/10~1/5
+  - 虚拟机中仅用于开发调试和界面测试
+  - 生产部署请使用 RK3576 NPU 后端

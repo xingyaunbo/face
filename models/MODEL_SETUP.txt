@@ -1,0 +1,31 @@
+模型文件存放目录
+==================================================
+
+本目录用于存放 RK3576 的预转换 RKNN 模型文件。
+
+获取方式：
+  从 RKNN Model Zoo 克隆官方预转换模型：
+    git clone https://github.com/airockchip/rknn_model_zoo.git
+    # 或使用国内镜像：
+    git clone https://ghproxy.com/https://github.com/airockchip/rknn_model_zoo.git
+
+模型文件清单：
+  1. RetinaFace_mobile320.rknn  - 人脸检测 (320x320)
+  2. pfld.rknn                  - 关键点检测 (112x112)
+  3. arcface_mobilefacenet.rknn - 人脸特征提取 (112x112)
+  4. FaceAntiSpoofing.rknn      - 活体检测 (256x256) [可选]
+
+目录位置（在 RKNN Model Zoo 中）：
+  rknn_model_zoo/models/RK3576/
+
+使用方法：
+  cp rknn_model_zoo/models/RK3576/RetinaFace_mobile320.rknn models/RK3576/
+  cp rknn_model_zoo/models/RK3576/pfld.rknn models/RK3576/
+  cp rknn_model_zoo/models/RK3576/arcface_mobilefacenet.rknn models/RK3576/
+  # 可选
+  cp rknn_model_zoo/models/RK3576/FaceAntiSpoofing.rknn models/RK3576/
+
+注意：
+  - 请勿自行转换模型，官方预转换版已经过严格测试和优化
+  - 所有算子 100% 运行在 NPU 上，无 CPU fallback
+  - 模型仅适用于 RK3576 平台，其他平台需使用对应目录的模型

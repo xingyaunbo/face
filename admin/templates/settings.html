@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}系统设置{% endblock %}
+{% block content %}
+<h1 class="page-title">系统设置</h1>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+
+  <!-- Change Password -->
+  <div class="card">
+    <h3 style="margin-bottom:16px;">&#x1f512; 修改密码</h3>
+    <div class="form-group">
+      <label>当前密码</label>
+      <input type="password" id="oldPassword" placeholder="输入当前密码">
+    </div>
+    <div class="form-group">
+      <label>新密码</label>
+      <input type="password" id="newPassword" placeholder="输入新密码（至少6位）">
+    </div>
+    <div class="form-group">
+      <label>确认新密码</label>
+      <input type="password" id="confirmPassword" placeholder="再次输入新密码">
+    </div>
+    <button class="btn btn-primary" onclick="changePassword()">修改密码</button>
+    <span id="pwdMsg" style="margin-left:10px;font-size:13px;"></span>
+  </div>
+
+  <!-- Admin management -->
+  {% if admin.role == 'superadmin' %}
+  <div class="card">
+    <h3 style="margin-bottom:16px;">&#x1f6e1; 管理员管理</h3>
+
+    <div style="margin-bottom:16px;">
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" id="newAdminUsername" placeholder="新管理员用户名">
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="newAdminPassword" placeholder="至少6位">
+      </div>
+      <div class="form-group">
+        <label>角色</label>
+        <select id="newAdminRole">
+          <option value="admin">普通管理员</option>
+          <option value="superadmin">超级管理员</option>
+        </select>
+      </div>
+      <button class="btn btn-success" onclick="createAdmin()">创建管理员</button>
+      <span id="adminMsg" style="margin-left:10px;font-size:13px;"></span>
+    </div>
+
+    {% if admins %}
+    <table>
+      <thead>
+        <tr><th>用户名</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for a in admins %}
+        <tr>
+          <td>{{ a.username }}</td>
+          <td>
+            {% if a.role == 'superadmin' %}
+            <span class="badge badge-orange">超级管理员</span>
+            {% else %}
+            <span class="badge badge-blue">管理员</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if a.is_active %}
+            <span class="badge badge-green">正常</span>
+            {% else %}
+            <span class="badge badge-red">禁用</span>
+            {% endif %}
+          </td>
+          <td>{{ a.created_at }}</td>
+          <td>
+            {% if a.username != 'admin' %}
+            <button class="btn btn-danger btn-sm" onclick="deleteAdmin('{{ a.username }}')">删除</button>
+            {% else %}
+            <span class="text-muted">不可删除</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function changePassword() {
+  const oldPwd = document.getElementById('oldPassword').value;
+  const newPwd = document.getElementById('newPassword').value;
+  const confirm = document.getElementById('confirmPassword').value;
+  const msg = document.getElementById('pwdMsg');
+
+  if (!oldPwd || !newPwd || !confirm) {
+    msg.style.color = '#e17055'; msg.textContent = '请填写所有字段'; return;
+  }
+  if (newPwd.length < 6) {
+    msg.style.color = '#e17055'; msg.textContent = '新密码至少6位'; return;
+  }
+  if (newPwd !== confirm) {
+    msg.style.color = '#e17055'; msg.textContent = '两次密码不一致'; return;
+  }
+
+  fetch('/api/settings/password', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({old_password: oldPwd, new_password: newPwd})
+  })
+  .then(r => r.json())
+  .then(res => {
+    msg.style.color = res.success ? '#00b894' : '#e17055';
+    msg.textContent = res.message;
+    if (res.success) {
+      document.getElementById('oldPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+    }
+  });
+}
+
+function createAdmin() {
+  const username = document.getElementById('newAdminUsername').value.trim();
+  const password = document.getElementById('newAdminPassword').value;
+  const role = document.getElementById('newAdminRole').value;
+  const msg = document.getElementById('adminMsg');
+
+  if (!username || !password) {
+    msg.style.color = '#e17055'; msg.textContent = '请填写用户名和密码'; return;
+  }
+  if (password.length < 6) {
+    msg.style.color = '#e17055'; msg.textContent = '密码至少6位'; return;
+  }
+
+  fetch('/api/settings/admins', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({username, password, role})
+  })
+  .then(r => r.json())
+  .then(res => {
+    msg.style.color = res.success ? '#00b894' : '#e17055';
+    msg.textContent = res.message;
+    if (res.success) location.reload();
+  });
+}
+
+function deleteAdmin(username) {
+  if (!confirm('确定删除管理员 "' + username + '" 吗？')) return;
+  fetch('/api/settings/admins/' + username, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) location.reload();
+      else alert(res.message);
+    });
+}
+</script>
+{% endblock %}

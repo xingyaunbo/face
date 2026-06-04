@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block head %}
+<style>
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+  .toolbar input[type="text"] {
+    padding: 8px 12px; border: 1px solid #dcdde1; border-radius: 4px;
+    font-size: 13px; flex: 1; max-width: 300px;
+  }
+  .toolbar input[type="text"]:focus { outline: none; border-color: #0984e3; }
+</style>
+{% endblock %}
+{% block content %}
+<h1 class="page-title">用户管理 ({{ users|length }} 人)</h1>
+
+<div class="card">
+  <div class="toolbar">
+    <form method="GET" style="display:flex;gap:10px;flex:1;">
+      <input type="text" name="search" placeholder="搜索姓名 / 用户ID / 部门..." value="{{ search }}">
+      <button type="submit" class="btn btn-primary">搜索</button>
+      {% if search %}
+      <a href="{{ url_for('users.users') }}" class="btn btn-outline">清除</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if users %}
+  <table>
+    <thead>
+      <tr>
+        <th>用户ID</th>
+        <th>姓名</th>
+        <th>部门</th>
+        <th>电话</th>
+        <th>邮箱</th>
+        <th>注册时间</th>
+        <th>状态</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td><code>{{ u.user_id }}</code></td>
+        <td><strong>{{ u.name }}</strong></td>
+        <td>{{ u.department or '-' }}</td>
+        <td>{{ u.phone or '-' }}</td>
+        <td>{{ u.email or '-' }}</td>
+        <td>{{ u.registered_at }}</td>
+        <td>
+          {% if u.is_active %}
+          <span class="badge badge-green">正常</span>
+          {% else %}
+          <span class="badge badge-red">已禁用</span>
+          {% endif %}
+        </td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editUser('{{ u.user_id }}')">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser('{{ u.user_id }}', '{{ u.name }}')">删除</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <div class="icon">&#x1f465;</div>
+    <p>{% if search %}没有找到匹配的用户{% else %}暂无注册用户{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>编辑用户信息</h3>
+    <input type="hidden" id="editUserId">
+    <div class="form-group">
+      <label>姓名</label>
+      <input type="text" id="editName">
+    </div>
+    <div class="form-group">
+      <label>部门</label>
+      <input type="text" id="editDept">
+    </div>
+    <div class="form-group">
+      <label>电话</label>
+      <input type="text" id="editPhone">
+    </div>
+    <div class="form-group">
+      <label>邮箱</label>
+      <input type="text" id="editEmail">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveUser()">保存</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editUser(userId) {
+  fetch('/api/users/' + userId)
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        document.getElementById('editUserId').value = res.data.user_id;
+        document.getElementById('editName').value = res.data.name || '';
+        document.getElementById('editDept').value = res.data.department || '';
+        document.getElementById('editPhone').value = res.data.phone || '';
+        document.getElementById('editEmail').value = res.data.email || '';
+        document.getElementById('editModal').classList.add('active');
+      }
+    });
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('active');
+}
+
+function saveUser() {
+  const userId = document.getElementById('editUserId').value;
+  const data = {
+    name: document.getElementById('editName').value,
+    department: document.getElementById('editDept').value,
+    phone: document.getElementById('editPhone').value,
+    email: document.getElementById('editEmail').value,
+  };
+  fetch('/api/users/' + userId, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.success) location.reload();
+    else alert(res.message);
+  });
+}
+
+function deleteUser(userId, name) {
+  if (!confirm('确定删除用户 "' + name + '" 吗？\n删除后打卡记录仍保留，但无法再识别该用户。')) return;
+  fetch('/api/users/' + userId, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) location.reload();
+      else alert(res.message);
+    });
+}
+</script>
+{% endblock %}
